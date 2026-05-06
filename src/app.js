@@ -5,6 +5,7 @@ const swaggerUi = require('swagger-ui-express');
 
 const orderRoutes = require('./routes/orderRoutes');
 const productRoutes = require('./routes/productRoutes');
+const customerRoutes = require('./routes/customerRoutes');
 const { errorHandler, notFound } = require('./middlewares/errorHandler');
 
 const app = express();
@@ -40,6 +41,7 @@ app.get('/api/v1/health', (req, res) => {
 // ─── Rutas principales ───────────────────────────────────────────────────────
 app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/products', productRoutes);
+app.use('/api/v1/customers', customerRoutes);
 
 // ─── Ruta raíz de bienvenida ─────────────────────────────────────────────────
 app.get('/', (req, res) => {
