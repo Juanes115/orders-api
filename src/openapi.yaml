@@ -1,0 +1,278 @@
+openapi: 3.0.3
+info:
+  title: Orders API REST
+  description: |
+    API REST para la gestión de pedidos - Actividad 1 ADSO SENA.
+    Construida con Node.js + Express (Grupo B).
+  version: 1.0.0
+  contact:
+    name: Grupo B - ADSO SENA
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Servidor de desarrollo local
+
+tags:
+  - name: health
+    description: Estado del servicio
+  - name: orders
+    description: Gestión de pedidos
+  - name: order-items
+    description: Items dentro de un pedido
+  - name: products
+    description: Catálogo de productos
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Verificar disponibilidad del servicio
+      responses:
+        '200':
+          description: Servicio disponible
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  uptime:
+                    type: number
+                  timestamp:
+                    type: string
+
+  /orders:
+    get:
+      tags: [orders]
+      summary: Listar pedidos con paginación, filtros y ordenamiento
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+        - in: query
+          name: customerId
+          schema: { type: integer }
+        - in: query
+          name: dateFrom
+          schema: { type: string, format: date }
+        - in: query
+          name: dateTo
+          schema: { type: string, format: date }
+        - in: query
+          name: sort
+          schema: { type: string, example: "totalAmount:desc" }
+      responses:
+        '200':
+          description: Lista paginada de pedidos
+
+    post:
+      tags: [orders]
+      summary: Crear un nuevo pedido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customerId, items]
+              properties:
+                customerId:
+                  type: integer
+                  example: 1
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [productId, quantity]
+                    properties:
+                      productId:
+                        type: integer
+                        example: 1
+                      quantity:
+                        type: integer
+                        example: 2
+      responses:
+        '201':
+          description: Pedido creado exitosamente
+        '400':
+          description: Datos inválidos
+        '404':
+          description: Cliente o producto no encontrado
+
+  /orders/{orderId}:
+    parameters:
+      - in: path
+        name: orderId
+        required: true
+        schema: { type: integer }
+    get:
+      tags: [orders]
+      summary: Obtener detalle de un pedido
+      responses:
+        '200':
+          description: Detalle del pedido con cliente e items
+        '404':
+          description: Pedido no encontrado
+    put:
+      tags: [orders]
+      summary: Reemplazar completamente un pedido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customerId, items]
+              properties:
+                customerId: { type: integer }
+                orderDate: { type: string, format: date-time }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      productId: { type: integer }
+                      quantity: { type: integer }
+      responses:
+        '200':
+          description: Pedido reemplazado
+        '400':
+          description: Datos inválidos
+        '404':
+          description: Pedido no encontrado
+    patch:
+      tags: [orders]
+      summary: Actualizar parcialmente un pedido
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customerId: { type: integer }
+                orderDate: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Pedido actualizado
+        '404':
+          description: Pedido no encontrado
+    delete:
+      tags: [orders]
+      summary: Eliminar un pedido
+      responses:
+        '204':
+          description: Pedido eliminado
+        '404':
+          description: Pedido no encontrado
+
+  /orders/{orderId}/items:
+    parameters:
+      - in: path
+        name: orderId
+        required: true
+        schema: { type: integer }
+    get:
+      tags: [order-items]
+      summary: Listar los items de un pedido
+      responses:
+        '200':
+          description: Lista de items del pedido
+        '404':
+          description: Pedido no encontrado
+    post:
+      tags: [order-items]
+      summary: Agregar un item a un pedido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, quantity]
+              properties:
+                productId: { type: integer, example: 2 }
+                quantity: { type: integer, example: 3 }
+      responses:
+        '201':
+          description: Item agregado y total recalculado
+        '404':
+          description: Pedido o producto no encontrado
+
+  /orders/{orderId}/items/{itemId}:
+    parameters:
+      - in: path
+        name: orderId
+        required: true
+        schema: { type: integer }
+      - in: path
+        name: itemId
+        required: true
+        schema: { type: integer }
+    patch:
+      tags: [order-items]
+      summary: Actualizar cantidad o precio de un item
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity: { type: integer, example: 5 }
+                unitPrice: { type: number, example: 24.90 }
+      responses:
+        '200':
+          description: Item actualizado y total recalculado
+        '404':
+          description: Item o pedido no encontrado
+    delete:
+      tags: [order-items]
+      summary: Eliminar un item de un pedido
+      responses:
+        '204':
+          description: Item eliminado y total recalculado
+        '404':
+          description: Item o pedido no encontrado
+
+  /products:
+    get:
+      tags: [products]
+      summary: Listar productos
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+        - in: query
+          name: supplierId
+          schema: { type: integer }
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: discontinued
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Lista de productos
+
+  /products/{productId}:
+    parameters:
+      - in: path
+        name: productId
+        required: true
+        schema: { type: integer }
+    get:
+      tags: [products]
+      summary: Obtener detalle de un producto con su proveedor
+      responses:
+        '200':
+          description: Detalle del producto
+        '404':
+          description: Producto no encontrado
